@@ -41,11 +41,11 @@ model Job {
   textLines    String[]
   nextIndex    Int
   status       String
-  queue        Json     @default([])
+  queue        Json
 }
 
 model Sales {
   userId  String @id
-  counts  Json   @default({})
-  history Json   @default([])
+  counts  Json
+  history Json
 }
