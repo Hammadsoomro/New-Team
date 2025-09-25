@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { db, newId } from "../store";
+import { newId } from "../store";
 import { AuthedRequest, requireUser } from "../auth";
 import { prisma } from "../db";
 
