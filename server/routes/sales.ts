@@ -15,11 +15,6 @@ function emptyCounts(): SalesCounts {
   return { silver: 0, gold: 0, platinium: 0, diamond: 0, ruby: 0, sapphire: 0 };
 }
 
-// In-memory sales store: map userId -> { counts, history (timestamps per sale) }
-const salesStore = new Map<
-  string,
-  { counts: SalesCounts; history: { ts: number; tier: keyof SalesCounts }[] }
->();
 
 export const listSales: RequestHandler = async (req, res) => {
   if (!requireUser(req as AuthedRequest, res)) return;
