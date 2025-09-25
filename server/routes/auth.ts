@@ -41,10 +41,14 @@ export const adminSetup: RequestHandler = (req, res) => {
 
   (async () => {
     try {
-      const existingAdmin = await prisma.user.findFirst({ where: { role: "admin" } });
-      if (existingAdmin) return res.status(400).json({ error: "Admin already exists" });
+      const existingAdmin = await prisma.user.findFirst({
+        where: { role: "admin" },
+      });
+      if (existingAdmin)
+        return res.status(400).json({ error: "Admin already exists" });
       const existingEmail = await prisma.user.findUnique({ where: { email } });
-      if (existingEmail) return res.status(400).json({ error: "Email already in use" });
+      if (existingEmail)
+        return res.status(400).json({ error: "Email already in use" });
 
       const id = newId("user");
       const created = await prisma.user.create({
@@ -65,14 +69,17 @@ export const adminSetup: RequestHandler = (req, res) => {
         secure: process.env.NODE_ENV === "production",
         maxAge: 1000 * 60 * 60 * 24 * 30,
       });
-      return res.json({ token, user: publicUser({
-        id: created.id,
-        name: created.name,
-        email: created.email,
-        passwordHash: created.passwordHash,
-        role: "admin",
-        inbox: [],
-      } as any) });
+      return res.json({
+        token,
+        user: publicUser({
+          id: created.id,
+          name: created.name,
+          email: created.email,
+          passwordHash: created.passwordHash,
+          role: "admin",
+          inbox: [],
+        } as any),
+      });
     } catch (err) {
       console.error("Neon create admin error:", err);
       return res.status(500).json({ error: "Internal error" });
@@ -126,14 +133,17 @@ export const login: RequestHandler = (req, res) => {
           secure: process.env.NODE_ENV === "production",
           maxAge: 1000 * 60 * 60 * 24 * 30,
         });
-        return res.json({ token, user: publicUser({
-          id: doc.id,
-          name: doc.name,
-          email: doc.email,
-          passwordHash: doc.passwordHash,
-          role: doc.role as any,
-          inbox: (doc.inbox as any) || [],
-        } as any) });
+        return res.json({
+          token,
+          user: publicUser({
+            id: doc.id,
+            name: doc.name,
+            email: doc.email,
+            passwordHash: doc.passwordHash,
+            role: doc.role as any,
+            inbox: (doc.inbox as any) || [],
+          } as any),
+        });
       }
       return res.status(401).json({ error: "Invalid credentials" });
     } catch (err) {

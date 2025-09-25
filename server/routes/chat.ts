@@ -9,12 +9,21 @@ export const listConversations: RequestHandler = (req, res) => {
   const userId = areq.user!.id;
   (async () => {
     try {
-      const docs = await prisma.conversation.findMany({ where: { participantIds: { has: userId } } });
+      const docs = await prisma.conversation.findMany({
+        where: { participantIds: { has: userId } },
+      });
       const conversations = (docs || []).map((c: any) => {
         const msgs = ((c as any).messages as any[]) || [];
         const lastRaw = msgs[msgs.length - 1];
-        const last = lastRaw ? { ...(lastRaw as any), id: (lastRaw as any).id || (lastRaw as any)._id } : undefined;
-        const unreadCount = msgs.filter((m: any) => !m.readBy.includes(userId)).length;
+        const last = lastRaw
+          ? {
+              ...(lastRaw as any),
+              id: (lastRaw as any).id || (lastRaw as any)._id,
+            }
+          : undefined;
+        const unreadCount = msgs.filter(
+          (m: any) => !m.readBy.includes(userId),
+        ).length;
         return {
           id: c.id,
           name: c.name,
@@ -47,18 +56,42 @@ export const createConversation: RequestHandler = async (req, res) => {
   // If this is a 1-on-1, check for existing conversation between the two participants and reuse it
   if (!isGroup && all.length === 2) {
     try {
-      const docs = await prisma.conversation.findMany({ where: { participantIds: { hasEvery: all }, isGroup: false } });
+      const docs = await prisma.conversation.findMany({
+        where: { participantIds: { hasEvery: all }, isGroup: false },
+      });
       if (docs.length) {
         const c = docs[0];
-        return res.json({ conversation: { id: c.id, name: c.name, participantIds: c.participantIds, isGroup: c.isGroup } });
+        return res.json({
+          conversation: {
+            id: c.id,
+            name: c.name,
+            participantIds: c.participantIds,
+            isGroup: c.isGroup,
+          },
+        });
       }
     } catch {}
   }
 
   const id = newId("conv");
   try {
-    await prisma.conversation.create({ data: { id, name: name || undefined, participantIds: all, isGroup: !!isGroup, messages: [] as any } });
-    return res.json({ conversation: { id, name: name || undefined, participantIds: all, isGroup: !!isGroup } });
+    await prisma.conversation.create({
+      data: {
+        id,
+        name: name || undefined,
+        participantIds: all,
+        isGroup: !!isGroup,
+        messages: [] as any,
+      },
+    });
+    return res.json({
+      conversation: {
+        id,
+        name: name || undefined,
+        participantIds: all,
+        isGroup: !!isGroup,
+      },
+    });
   } catch (err) {
     console.error("createConversation DB error:", err);
     return res.status(500).json({ error: "Internal error" });
@@ -74,7 +107,10 @@ export const getConversation: RequestHandler = (req, res) => {
       const doc = await prisma.conversation.findUnique({ where: { id } });
       if (!doc || !(doc.participantIds || []).includes(areq.user!.id))
         return res.status(404).json({ error: "Not found" });
-      const msgs = (((doc as any).messages as any[]) || []).map((m: any) => ({ ...(m || {}), id: m?.id || m?._id }));
+      const msgs = (((doc as any).messages as any[]) || []).map((m: any) => ({
+        ...(m || {}),
+        id: m?.id || m?._id,
+      }));
       return res.json({ messages: msgs });
     } catch (err) {
       console.error("getConversation DB error:", err);
@@ -92,7 +128,9 @@ export const sendMessage: RequestHandler = async (req, res) => {
   const { conversationId, text } = req.body || {};
   if (!conversationId || typeof text !== "string")
     return res.status(400).json({ error: "Invalid" });
-  const doc = await prisma.conversation.findUnique({ where: { id: conversationId } });
+  const doc = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+  });
   if (!doc || !doc.participantIds.includes(areq.user!.id))
     return res.status(404).json({ error: "Not found" });
   const msgId = newId("msg");
@@ -108,7 +146,10 @@ export const sendMessage: RequestHandler = async (req, res) => {
   try {
     const current: any[] = (((doc as any).messages as any[]) || []).slice();
     current.push(msg);
-    await prisma.conversation.update({ where: { id: conversationId }, data: { messages: current as any } });
+    await prisma.conversation.update({
+      where: { id: conversationId },
+      data: { messages: current as any },
+    });
   } catch (err) {
     console.error("append message to conversation error:", err);
     return res.status(500).json({ error: "Internal error" });
@@ -121,7 +162,10 @@ export const sendMessage: RequestHandler = async (req, res) => {
       const u = await prisma.user.findUnique({ where: { id: pid } });
       const inbox = ((u as any)?.inbox as any[]) || [];
       inbox.push(msg);
-      await prisma.user.update({ where: { id: pid }, data: { inbox: inbox as any } });
+      await prisma.user.update({
+        where: { id: pid },
+        data: { inbox: inbox as any },
+      });
     } catch (err) {
       console.error("push inbox for participant error:", err);
     }
@@ -137,13 +181,18 @@ export const markConversationRead: RequestHandler = (req, res) => {
     return res.status(400).json({ error: "Missing conversationId" });
   (async () => {
     try {
-      const doc = await prisma.conversation.findUnique({ where: { id: conversationId } });
+      const doc = await prisma.conversation.findUnique({
+        where: { id: conversationId },
+      });
       if (!doc) return res.status(404).json({ error: "Not found" });
       const msgs: any[] = (((doc as any).messages as any[]) || []).slice();
       for (const m of msgs) {
         if (!m.readBy.includes(areq.user!.id)) m.readBy.push(areq.user!.id);
       }
-      await prisma.conversation.update({ where: { id: conversationId }, data: { messages: msgs as any } });
+      await prisma.conversation.update({
+        where: { id: conversationId },
+        data: { messages: msgs as any },
+      });
       return res.json({ ok: true });
     } catch (err) {
       console.error("markConversationRead DB error:", err);

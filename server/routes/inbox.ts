@@ -7,9 +7,14 @@ export const getInbox: RequestHandler = (req, res) => {
   if (!requireUser(areq, res)) return;
   (async () => {
     try {
-      const doc = await prisma.user.findUnique({ where: { id: areq.user!.id } });
+      const doc = await prisma.user.findUnique({
+        where: { id: areq.user!.id },
+      });
       const raw: any[] = ((doc as any)?.inbox as any[]) || [];
-      const inbox = (raw || []).map((m: any) => ({ ...(m || {}), id: m?.id || m?._id }));
+      const inbox = (raw || []).map((m: any) => ({
+        ...(m || {}),
+        id: m?.id || m?._id,
+      }));
       return res.json({ inbox });
     } catch (err) {
       console.error("getInbox DB error:", err);
@@ -26,7 +31,10 @@ export const clearInbox: RequestHandler = (req, res) => {
   if (!requireUser(areq, res)) return;
   (async () => {
     try {
-      await prisma.user.update({ where: { id: areq.user!.id }, data: { inbox: [] } });
+      await prisma.user.update({
+        where: { id: areq.user!.id },
+        data: { inbox: [] },
+      });
       return res.json({ ok: true });
     } catch (err) {
       console.error("clearInbox DB error:", err);
@@ -43,7 +51,9 @@ export const getInboxMeta: RequestHandler = (req, res) => {
   if (!requireUser(areq, res)) return;
   (async () => {
     try {
-      const doc = await prisma.user.findUnique({ where: { id: areq.user!.id } });
+      const doc = await prisma.user.findUnique({
+        where: { id: areq.user!.id },
+      });
       return res.json({ meta: (doc as any)?.inboxMeta || {} });
     } catch (err) {
       console.error("getInboxMeta DB error:", err);
@@ -63,7 +73,10 @@ export const updateInboxMeta: RequestHandler = (req, res) => {
     return res.status(400).json({ error: "Missing meta" });
   (async () => {
     try {
-      await prisma.user.update({ where: { id: areq.user!.id }, data: { inboxMeta: meta as any } });
+      await prisma.user.update({
+        where: { id: areq.user!.id },
+        data: { inboxMeta: meta as any },
+      });
       return res.json({ ok: true });
     } catch (err) {
       console.error("updateInboxMeta DB error:", err);
@@ -81,7 +94,9 @@ export const markInboxRead: RequestHandler = (req, res) => {
   const { messageIds } = req.body || {};
   (async () => {
     try {
-      const doc = await prisma.user.findUnique({ where: { id: areq.user!.id } });
+      const doc = await prisma.user.findUnique({
+        where: { id: areq.user!.id },
+      });
       let inbox: any[] = ((doc as any)?.inbox as any[]) || [];
       if (!messageIds) {
         inbox.forEach((m: any) => {
@@ -90,11 +105,15 @@ export const markInboxRead: RequestHandler = (req, res) => {
       } else if (Array.isArray(messageIds)) {
         inbox.forEach((m: any) => {
           const mid = m?.id || m?._id;
-          if (messageIds.includes(mid) && !m.readBy.includes(areq.user!.id)) m.readBy.push(areq.user!.id);
+          if (messageIds.includes(mid) && !m.readBy.includes(areq.user!.id))
+            m.readBy.push(areq.user!.id);
         });
       }
       inbox = inbox.map((m: any) => ({ ...(m || {}), id: m?.id || m?._id }));
-      await prisma.user.update({ where: { id: areq.user!.id }, data: { inbox: inbox as any } });
+      await prisma.user.update({
+        where: { id: areq.user!.id },
+        data: { inbox: inbox as any },
+      });
       return res.json({ ok: true });
     } catch (err) {
       console.error("markInboxRead DB error:", err);

@@ -77,7 +77,9 @@ export function authMiddleware(
     const payload = verifyToken(token);
     if (payload) {
       try {
-        const doc = await prisma.user.findUnique({ where: { id: payload.uid } });
+        const doc = await prisma.user.findUnique({
+          where: { id: payload.uid },
+        });
         if (doc) {
           const mapped: User = {
             id: doc.id,

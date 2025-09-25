@@ -4,7 +4,13 @@ import { db, DistributionJob, newId } from "../store";
 import { prisma } from "../db";
 
 function computeQueue(ownerJob: DistributionJob) {
-  const queue: { lineNumber: number; line: string; userId: string; status: "sent" | "pending" | "failed"; sentAt?: number }[] = [];
+  const queue: {
+    lineNumber: number;
+    line: string;
+    userId: string;
+    status: "sent" | "pending" | "failed";
+    sentAt?: number;
+  }[] = [];
   const T = ownerJob.targets.length || 1;
   const L = ownerJob.linesPerTick;
   const round = T * L;
@@ -12,7 +18,12 @@ function computeQueue(ownerJob: DistributionJob) {
     const inRound = i % round;
     const targetIdx = Math.floor(inRound / L);
     const userId = ownerJob.targets[targetIdx] || ownerJob.targets[0];
-    queue.push({ lineNumber: i + 1, line: ownerJob.textLines[i], userId, status: "pending" });
+    queue.push({
+      lineNumber: i + 1,
+      line: ownerJob.textLines[i],
+      userId,
+      status: "pending",
+    });
   }
   return queue;
 }
@@ -28,53 +39,66 @@ async function persistProgress(job: DistributionJob, beforeIndex: number) {
         e.sentAt = e.sentAt || Date.now();
       }
     }
-    await prisma.job.update({ where: { id: job.id }, data: { nextIndex: job.nextIndex, status: job.status, queue: queue as any } });
+    await prisma.job.update({
+      where: { id: job.id },
+      data: {
+        nextIndex: job.nextIndex,
+        status: job.status,
+        queue: queue as any,
+      },
+    });
   } catch {}
 }
 
 function startTimer(job: DistributionJob) {
   const tick = async () => {
-      if (job.status !== "running") return;
+    if (job.status !== "running") return;
     const linesToSend = job.linesPerTick;
-      if (job.nextIndex >= job.textLines.length) {
-        job.status = "completed";
-        if (job._timer) clearInterval(job._timer as unknown as number);
-        job._timer = undefined as any;
+    if (job.nextIndex >= job.textLines.length) {
+      job.status = "completed";
+      if (job._timer) clearInterval(job._timer as unknown as number);
+      job._timer = undefined as any;
       try {
-        await prisma.job.update({ where: { id: job.id }, data: { status: job.status } });
+        await prisma.job.update({
+          where: { id: job.id },
+          data: { status: job.status },
+        });
       } catch {}
       return;
     }
     const before = job.nextIndex;
     for (const targetId of job.targets) {
-        // Send linesToSend messages to this target
-        for (
-          let i = 0;
-          i < linesToSend && job.nextIndex < job.textLines.length;
-          i++
-        ) {
-          const line = job.textLines[job.nextIndex++];
-          const msgId = newId("msg");
-          const msg = {
-            _id: msgId,
-            id: msgId,
-            text: line,
-            fromId: job.ownerId,
-            ts: Date.now(),
-            readBy: [] as string[],
-            conversationId: undefined,
-          } as any;
+      // Send linesToSend messages to this target
+      for (
+        let i = 0;
+        i < linesToSend && job.nextIndex < job.textLines.length;
+        i++
+      ) {
+        const line = job.textLines[job.nextIndex++];
+        const msgId = newId("msg");
+        const msg = {
+          _id: msgId,
+          id: msgId,
+          text: line,
+          fromId: job.ownerId,
+          ts: Date.now(),
+          readBy: [] as string[],
+          conversationId: undefined,
+        } as any;
 
-          // Persist to user's inbox in Neon
-          try {
-            const u = await prisma.user.findUnique({ where: { id: targetId } });
-            const inbox = ((u as any)?.inbox as any[]) || [];
-            inbox.push(msg);
-            await prisma.user.update({ where: { id: targetId }, data: { inbox: inbox as any } });
-          } catch (err) {
-            console.error("Error pushing inbox msg to DB:", err);
-          }
+        // Persist to user's inbox in Neon
+        try {
+          const u = await prisma.user.findUnique({ where: { id: targetId } });
+          const inbox = ((u as any)?.inbox as any[]) || [];
+          inbox.push(msg);
+          await prisma.user.update({
+            where: { id: targetId },
+            data: { inbox: inbox as any },
+          });
+        } catch (err) {
+          console.error("Error pushing inbox msg to DB:", err);
         }
+      }
     }
     await persistProgress(job, before);
   };
@@ -87,7 +111,7 @@ export const createJob: RequestHandler = async (req, res) => {
   const areq = req as AuthedRequest;
   if (!requireUser(areq, res, "admin")) return;
   const { text, intervalSec, linesPerTick, targetIds } = req.body || {};
-    const validIntervals = [1, 30, 60, 120, 180, 240, 300];
+  const validIntervals = [1, 30, 60, 120, 180, 240, 300];
   const validLines = [1, 3, 5, 7, 10, 12, 15];
   if (typeof text !== "string" || !text.trim())
     return res.status(400).json({ error: "Invalid text" });
@@ -167,7 +191,10 @@ export const cancelJob: RequestHandler = async (req, res) => {
   job.status = "cancelled";
   job._timer = undefined as any;
   try {
-    await prisma.job.update({ where: { id: job.id }, data: { status: job.status, nextIndex: job.nextIndex } });
+    await prisma.job.update({
+      where: { id: job.id },
+      data: { status: job.status, nextIndex: job.nextIndex },
+    });
   } catch {}
   res.json({ job: { ...job, _timer: undefined } });
 };
@@ -176,8 +203,15 @@ export const listQueues: RequestHandler = async (req, res) => {
   const areq = req as AuthedRequest;
   if (!requireUser(areq, res, "admin")) return;
   try {
-    const docs = await prisma.job.findMany({ where: { ownerId: areq.user!.id }, orderBy: { createdAt: "desc" } });
-    const jobs = docs.map((d: any) => ({ id: d.id, status: d.status, queue: (d.queue as any[]) || [] }));
+    const docs = await prisma.job.findMany({
+      where: { ownerId: areq.user!.id },
+      orderBy: { createdAt: "desc" },
+    });
+    const jobs = docs.map((d: any) => ({
+      id: d.id,
+      status: d.status,
+      queue: (d.queue as any[]) || [],
+    }));
     res.json({ jobs });
   } catch (e) {
     res.status(500).json({ error: "Failed to load queues" });

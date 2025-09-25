@@ -15,7 +15,6 @@ function emptyCounts(): SalesCounts {
   return { silver: 0, gold: 0, platinium: 0, diamond: 0, ruby: 0, sapphire: 0 };
 }
 
-
 export const listSales: RequestHandler = async (req, res) => {
   if (!requireUser(req as AuthedRequest, res)) return;
   try {
@@ -26,10 +25,16 @@ export const listSales: RequestHandler = async (req, res) => {
     const sales = (users || []).map((u: any) => {
       const doc = map.get(u.id);
       const counts = doc ? (doc.counts as any) : emptyCounts();
-      const history: any[] = doc ? ((doc.history as any[]) || []) : [];
-      const today = history.filter((h: any) => h.ts > Date.now() - 24 * 60 * 60 * 1000).length;
-      const week = history.filter((h: any) => h.ts > Date.now() - 7 * 24 * 60 * 60 * 1000).length;
-      const month = history.filter((h: any) => h.ts > Date.now() - 30 * 24 * 60 * 60 * 1000).length;
+      const history: any[] = doc ? (doc.history as any[]) || [] : [];
+      const today = history.filter(
+        (h: any) => h.ts > Date.now() - 24 * 60 * 60 * 1000,
+      ).length;
+      const week = history.filter(
+        (h: any) => h.ts > Date.now() - 7 * 24 * 60 * 60 * 1000,
+      ).length;
+      const month = history.filter(
+        (h: any) => h.ts > Date.now() - 30 * 24 * 60 * 60 * 1000,
+      ).length;
       const total = history.length;
       return { userId: u.id, name: u.name, counts, today, week, month, total };
     });
@@ -50,7 +55,10 @@ export const updateSales: RequestHandler = async (req, res) => {
   try {
     const existing = await prisma.sales.findUnique({ where: { userId } });
     if (existing) {
-      currentCounts = { ...currentCounts, ...(existing.counts as any) } as SalesCounts;
+      currentCounts = {
+        ...currentCounts,
+        ...(existing.counts as any),
+      } as SalesCounts;
       history = ((existing.history as any[]) || []).slice();
     }
     if (counts && typeof counts === "object") {

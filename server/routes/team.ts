@@ -38,7 +38,8 @@ export const createMember: RequestHandler = (req, res) => {
   (async () => {
     try {
       const exists = await prisma.user.findUnique({ where: { email } });
-      if (exists) return res.status(400).json({ error: "Email already in use" });
+      if (exists)
+        return res.status(400).json({ error: "Email already in use" });
       const id = newId("user");
       const created = await prisma.user.create({
         data: {
