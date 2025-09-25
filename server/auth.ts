@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import type { Request, Response, NextFunction } from "express";
-import { db, User } from "./store";
-import { UserModel } from "./db";
+import type { User } from "./store";
+import { prisma } from "./db";
 
 const SECRET = process.env.JWT_SECRET || "dev-secret";
 
@@ -77,34 +77,24 @@ export function authMiddleware(
     const payload = verifyToken(token);
     if (payload) {
       try {
-        // Attempt to load from MongoDB if available
-        if (UserModel && (UserModel as any).findById) {
-          const doc = await UserModel.findById(payload.uid).lean();
-          if (doc) {
-            // map mongoose doc to the in-memory user shape
-            const mapped: User = {
-              id: (doc as any)._id?.toString() || payload.uid,
-              name: (doc as any).name,
-              email: (doc as any).email,
-              passwordHash: (doc as any).passwordHash,
-              role: (doc as any).role || "member",
-              inbox: (doc as any).inbox || [],
-              avatar: (doc as any).avatar || null,
-            };
-            // attach server-side metadata if present
-            (mapped as any).inboxMeta = (doc as any).inboxMeta || {};
-            req.user = mapped;
-            return next();
-          }
+        const doc = await prisma.user.findUnique({ where: { id: payload.uid } });
+        if (doc) {
+          const mapped: User = {
+            id: doc.id,
+            name: doc.name,
+            email: doc.email,
+            passwordHash: doc.passwordHash,
+            role: doc.role as any,
+            inbox: (doc.inbox as any) || [],
+            avatar: (doc as any).avatar || null,
+          };
+          (mapped as any).inboxMeta = (doc as any).inboxMeta || {};
+          req.user = mapped;
+          return next();
         }
       } catch (err) {
-        // ignore DB errors and fallback to in-memory
         console.error("auth middleware DB lookup error:", err);
       }
-
-      // Fallback: in-memory store (dev)
-      const u = db.users.get(payload.uid);
-      if (u) req.user = u;
     }
     next();
   })().catch((err) => {
