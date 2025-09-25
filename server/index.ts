@@ -104,12 +104,13 @@ export function createServer() {
   app.get("/api/demo", handleDemo);
 
   // Health endpoint
-  app.get("/api/health", (_req, res) => {
-    const dbState = (mongoose && (mongoose as any).connection)
-      ? (mongoose as any).connection.readyState
-      : 0;
-    // readyState: 0 = disconnected, 1 = connected, 2 = connecting, 3 = disconnecting
-    res.json({ ok: true, dbState });
+  app.get("/api/health", async (_req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return res.json({ ok: true, dbState: 1 });
+    } catch {
+      return res.json({ ok: true, dbState: 0 });
+    }
   });
 
   // Auth
