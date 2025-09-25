@@ -28,7 +28,7 @@ model Conversation {
   name           String?
   participantIds String[]
   isGroup        Boolean  @default(false)
-  messages       Json     @default([])
+  messages       Json
 }
 
 model Job {
