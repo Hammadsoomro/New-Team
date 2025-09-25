@@ -19,8 +19,8 @@ model User {
   passwordHash String
   role         Role    @default(member)
   avatar       String? 
-  inbox        Json    @default([])
-  inboxMeta    Json    @default({})
+  inbox        Json
+  inboxMeta    Json
 }
 
 model Conversation {
