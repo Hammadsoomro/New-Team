@@ -1,0 +1,21 @@
+[build]
+  command = "npm run build"
+  functions = "netlify/functions"
+  publish = "dist/spa"
+
+[functions]
+  node_bundler = "esbuild"
+
+
+[[redirects]]
+  force = true
+  from = "/api/*"
+  status = 200
+  to = "/.netlify/functions/api/:splat"
+
+[dev]
+  # Netlify Dev will wait for the framework server on this port.
+  # Vite (in this repo) is running on port 8080 in dev, so targetPort is 8080.
+  targetPort = 8080
+  # Optional: explicitly run the dev command Netlify will try to start.
+  command = "npm run dev"
