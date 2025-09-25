@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  member
+}
+
+model User {
+  id           String  @id @default(cuid())
+  name         String
+  email        String  @unique
+  passwordHash String
+  role         Role    @default(member)
+  avatar       String? 
+  inbox        Json
+  inboxMeta    Json
+}
+
+model Conversation {
+  id             String   @id @default(cuid())
+  name           String?
+  participantIds String[]
+  isGroup        Boolean  @default(false)
+  messages       Json
+}
+
+model Job {
+  id           String   @id // use jobId as id from app
+  ownerId      String
+  createdAt    BigInt
+  intervalSec  Int
+  linesPerTick Int
+  targets      String[]
+  textLines    String[]
+  nextIndex    Int
+  status       String
+  queue        Json
+}
+
+model Sales {
+  userId  String @id
+  counts  Json
+  history Json
+}

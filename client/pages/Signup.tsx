@@ -86,6 +86,7 @@ export default function Signup() {
                 required
               />
             </div>
+            {error && <p className="text-red-400 text-sm">{error}</p>}
             <Button type="submit" disabled={loading} className="w-full">
               {loading ? "Creating..." : "Create Admin"}
             </Button>

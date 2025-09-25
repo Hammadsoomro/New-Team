@@ -14,7 +14,13 @@ import {
   cancelJob,
   listQueues,
 } from "./routes/distributor";
-import { getInbox, clearInbox, getInboxMeta, updateInboxMeta, markInboxRead } from "./routes/inbox";
+import {
+  getInbox,
+  clearInbox,
+  getInboxMeta,
+  updateInboxMeta,
+  markInboxRead,
+} from "./routes/inbox";
 import {
   listConversations,
   createConversation,
@@ -22,8 +28,7 @@ import {
   sendMessage,
   markConversationRead,
 } from "./routes/chat";
-import { connectDB } from "./db";
-import mongoose from "./db";
+import { connectDB, prisma } from "./db";
 
 export function createServer() {
   const app = express();
@@ -60,16 +65,23 @@ export function createServer() {
               req.body = JSON.parse(decoded);
             } catch (e2) {
               // keep original string if still not JSON
-              console.warn("request body parse failed after base64 decode, keeping raw string");
+              console.warn(
+                "request body parse failed after base64 decode, keeping raw string",
+              );
             }
           } catch (e3) {
-            console.warn("request body JSON.parse failed and base64 decode failed");
+            console.warn(
+              "request body JSON.parse failed and base64 decode failed",
+            );
           }
         }
       }
 
       // Some wrappers may put the original event body on req.rawBody or req._body or req.event.body
-      if ((!req.body || (typeof req.body === "object" && Object.keys(req.body).length === 0))) {
+      if (
+        !req.body ||
+        (typeof req.body === "object" && Object.keys(req.body).length === 0)
+      ) {
         const candidates = [req.rawBody, req._body, req.event?.body, req.body];
         for (const c of candidates) {
           if (typeof c === "string" && c.trim()) {
@@ -105,12 +117,13 @@ export function createServer() {
   app.get("/api/demo", handleDemo);
 
   // Health endpoint
-  app.get("/api/health", (_req, res) => {
-    const dbState = (mongoose && (mongoose as any).connection)
-      ? (mongoose as any).connection.readyState
-      : 0;
-    // readyState: 0 = disconnected, 1 = connected, 2 = connecting, 3 = disconnecting
-    res.json({ ok: true, dbState });
+  app.get("/api/health", async (_req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return res.json({ ok: true, dbState: 1 });
+    } catch {
+      return res.json({ ok: true, dbState: 0 });
+    }
   });
 
   // Auth
@@ -133,14 +146,20 @@ export function createServer() {
 
   // Sales tracker
   // Dynamically import the sales routes so the ESM build can register them
-  import("./routes/sales").then((m) => {
-    app.get("/api/sales", m.listSales);
-    app.post("/api/sales/update", m.updateSales);
-  }).catch((err) => {
-    console.error("Failed to load sales routes:", err);
-    app.get("/api/sales", (_req, res) => res.status(500).json({ error: "Sales route not available" }));
-    app.post("/api/sales/update", (_req, res) => res.status(500).json({ error: "Sales route not available" }));
-  });
+  import("./routes/sales")
+    .then((m) => {
+      app.get("/api/sales", m.listSales);
+      app.post("/api/sales/update", m.updateSales);
+    })
+    .catch((err) => {
+      console.error("Failed to load sales routes:", err);
+      app.get("/api/sales", (_req, res) =>
+        res.status(500).json({ error: "Sales route not available" }),
+      );
+      app.post("/api/sales/update", (_req, res) =>
+        res.status(500).json({ error: "Sales route not available" }),
+      );
+    });
 
   // Inbox (member or admin)
   app.get("/api/inbox", getInbox);
