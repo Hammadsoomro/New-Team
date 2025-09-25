@@ -48,6 +48,7 @@ export const createMember: RequestHandler = (req, res) => {
           passwordHash: hashPassword(password),
           role: "member",
           inbox: [],
+          inboxMeta: {},
         },
       });
       const member = publicUser({
