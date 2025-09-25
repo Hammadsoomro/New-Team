@@ -22,8 +22,7 @@ import {
   sendMessage,
   markConversationRead,
 } from "./routes/chat";
-import { connectDB } from "./db";
-import mongoose from "./db";
+import { connectDB, prisma } from "./db";
 
 export function createServer() {
   const app = express();
